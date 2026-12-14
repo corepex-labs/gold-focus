@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
@@ -28,12 +29,15 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
 
-  const handleLogout = async () => {
+  const [showModal, setShowModal] = useState(false);
+  const handleLogout = () => setShowModal(true);
+  const confirmLogout = async () => {
     await supabase.auth.signOut();
     router.push("/login");
   };
 
   return (
+    <>
     <aside className="w-64 bg-gradient-to-b from-gray-900 to-gray-800 text-white min-h-screen fixed left-0 top-0 shadow-2xl">
       {/* Logo */}
       <div className="p-6 border-b border-gray-700">
@@ -82,5 +86,18 @@ export function Sidebar() {
         </button>
       </div>
     </aside>
+    {showModal && (
+      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div className="bg-white p-8 rounded-2xl shadow-2xl max-w-sm w-full mx-4">
+          <h3 className="text-xl font-bold text-gray-900 mb-2">Confirm Logout</h3>
+          <p className="text-gray-600 mb-6">Do you want to logout?</p>
+          <div className="flex gap-3 justify-end">
+            <button onClick={() => setShowModal(false)} className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100">Cancel</button>
+            <button onClick={confirmLogout} className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">Logout</button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
