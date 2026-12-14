@@ -56,20 +56,32 @@ export function StatCards({ userName }: StatCardsProps) {
     `portfolioValueDate_${userName}`
   );
 
-  const [totalInvestment, setTotalInvestment] = useState(
-    Math.round(baseTotalInvestment * scale)
-  );
-  const [monthlyReturns, setMonthlyReturns] = useState(
-    Math.round(baseMonthlyReturns * scale)
-  );
+  const [totalInvestment, setTotalInvestment] = useState(() => {
+    if (typeof window === "undefined") return Math.round(baseTotalInvestment * scale);
+    const stored = localStorage.getItem(`totalInvestment_${userName}`);
+    return stored ? parseInt(stored) : Math.round(baseTotalInvestment * scale);
+  });
+  const [monthlyReturns, setMonthlyReturns] = useState(() => {
+    if (typeof window === "undefined") return Math.round(baseMonthlyReturns * scale);
+    const stored = localStorage.getItem(`monthlyReturns_${userName}`);
+    return stored ? parseInt(stored) : Math.round(baseMonthlyReturns * scale);
+  });
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setTotalInvestment((prev) => Math.round(prev * 1.005));
-      setMonthlyReturns((prev) => Math.round(prev * 1.005));
+      setTotalInvestment((prev) => {
+        const next = Math.round(prev * 1.005);
+        localStorage.setItem(`totalInvestment_${userName}`, String(next));
+        return next;
+      });
+      setMonthlyReturns((prev) => {
+        const next = Math.round(prev * 1.005);
+        localStorage.setItem(`monthlyReturns_${userName}`, String(next));
+        return next;
+      });
     }, 2 * 60 * 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [userName]);
 
   useEffect(() => {
     const addTask = async () => {
