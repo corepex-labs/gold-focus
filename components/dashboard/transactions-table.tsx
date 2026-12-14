@@ -914,6 +914,8 @@ const transactions: Transaction[] = [
 
 export function TransactionsTable({ userName }: TransactionsTableProps) {
   const [selectedYear, setSelectedYear] = useState<string>("all");
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   const basePortfolio = 3892450;
   const targetPortfolio = userName === "hushmoney" ? 5000000 : 300000;
@@ -937,10 +939,13 @@ export function TransactionsTable({ userName }: TransactionsTableProps) {
     const totalNum = parseFloat(txn.total.replace('£', '').replace(',', ''));
     const scaledPrice = Math.round(priceNum * scale);
     const scaledTotal = Math.round(totalNum * scale);
+    const daysDiff = (new Date().getTime() - new Date(txn.date).getTime()) / (1000*60*60*24);
+    const status = daysDiff <= 3 ? txn.status : "completed";
     return {
       ...txn,
       price: `£${scaledPrice.toLocaleString()}`,
       total: `£${scaledTotal.toLocaleString()}`,
+      status,
     };
   };
 
@@ -948,11 +953,14 @@ export function TransactionsTable({ userName }: TransactionsTableProps) {
   const scaledTransactions = transactions.map(scaleTransaction);
 
   // Filter transactions by selected year
-  const filteredTransactions = selectedYear === "all"
+  const today = new Date().toISOString().split("T")[0];
+  const filteredTransactions = (selectedYear === "all"
     ? scaledTransactions
-    : scaledTransactions.filter(txn => txn.date.startsWith(selectedYear));
+    : scaledTransactions.filter(txn => txn.date.startsWith(selectedYear))
+  ).filter(txn => txn.date <= today).sort((a, b) => b.date.localeCompare(a.date));
 
-  // Get unique years for dropdown
+  const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / pageSize));
+  const pagedTransactions = filteredTransactions.slice((page - 1) * pageSize, page * pageSize);
   const years = ["all", ...Array.from(new Set(transactions.map(txn => txn.date.split("-")[0]))).sort().reverse()];
 
   return (
@@ -1012,7 +1020,7 @@ export function TransactionsTable({ userName }: TransactionsTableProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
-            {filteredTransactions.map((transaction) => (
+            {pagedTransactions.map((transaction) => (
               <tr
                 key={transaction.id}
                 className="hover:bg-gray-50 transition-colors duration-150"
@@ -1070,6 +1078,12 @@ export function TransactionsTable({ userName }: TransactionsTableProps) {
           </tbody>
         </table>
       </div>
+      <div className="flex justify-center items-center gap-2 p-4">
+        <button onClick={() => setPage(p => Math.max(1, p-1))} className="px-3 py-1 border rounded" disabled={page===1}>Prev</button>
+        <span className="text-sm">Page {page} of {totalPages}</span>
+        <button onClick={() => setPage(p => Math.min(totalPages, p+1))} className="px-3 py-1 border rounded" disabled={page===totalPages}>Next</button>
+      </div>
     </div>
+
   );
 }
