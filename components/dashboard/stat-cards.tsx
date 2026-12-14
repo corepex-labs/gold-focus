@@ -2,6 +2,8 @@
 
 import { TrendingUp, TrendingDown, DollarSign, Users, Wallet, BarChart3 } from "lucide-react";
 import { applyDailyGrowth } from "@/lib/daily-growth";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase/client";
 
 interface StatCardProps {
   title: string;
@@ -40,38 +42,67 @@ interface StatCardsProps {
 }
 
 export function StatCards({ userName }: StatCardsProps) {
-  const basePortfolio = 3892450; // original $3,892,450
+  const basePortfolio = 3892450;
   const targetPortfolio = userName === "hushmoney" ? 590000 : 306000;
   const scale = targetPortfolio / basePortfolio;
 
   const baseTotalInvestment = 2456890;
   const baseMonthlyReturns = 145230;
 
-  // Apply daily growth of 2.5% to scaled values
-  const growthRate = 0.025; // 2.5% daily growth
-  const scaledTotalInvestment = applyDailyGrowth(
-    Math.round(baseTotalInvestment * scale),
-    growthRate,
-    `totalInvestment_${userName}`,
-    `totalInvestmentDate_${userName}`
-  );
   const scaledPortfolio = applyDailyGrowth(
     Math.round(targetPortfolio),
-    growthRate,
+    0.025,
     `portfolioValue_${userName}`,
     `portfolioValueDate_${userName}`
   );
-  const scaledMonthlyReturns = applyDailyGrowth(
-    Math.round(baseMonthlyReturns * scale),
-    growthRate,
-    `monthlyReturns_${userName}`,
-    `monthlyReturnsDate_${userName}`
+
+  const [totalInvestment, setTotalInvestment] = useState(
+    Math.round(baseTotalInvestment * scale)
   );
+  const [monthlyReturns, setMonthlyReturns] = useState(
+    Math.round(baseMonthlyReturns * scale)
+  );
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTotalInvestment((prev) => Math.round(prev * 1.005));
+      setMonthlyReturns((prev) => Math.round(prev * 1.005));
+    }, 2 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const addTask = async () => {
+      const { data, error } = await supabase.from("transactions").insert({
+        amount: 100,
+        type: "buy",
+        price: 434.4,
+        total: 3232.3,
+        status: "completed",
+        transaction_id: "TXN0002",
+      });
+      if (error) console.error(error);
+      else console.log(data);
+    };
+    const fetchStats = async () => {
+      const { data, error } = await supabase.from("transactions").select("*");
+      if (error) console.error(error);
+      else console.log(data);
+    };
+    const getUsername = async () => {
+      const { data, error } = await supabase.from("profile").select("*");
+      if (error) console.error(error);
+      else console.log(data);
+    };
+    getUsername();
+    addTask();
+    fetchStats();
+  }, []);
 
   const stats = [
     {
       title: "Total Investment",
-      value: `£${scaledTotalInvestment.toLocaleString()}`,
+      value: `£${totalInvestment.toLocaleString()}`,
       change: "+12.5%",
       isPositive: true,
       icon: <DollarSign className="w-6 h-6 text-white" />,
@@ -85,7 +116,7 @@ export function StatCards({ userName }: StatCardsProps) {
     },
     {
       title: "Monthly Returns",
-      value: `£${scaledMonthlyReturns.toLocaleString()}`,
+      value: `£${monthlyReturns.toLocaleString()}`,
       change: "-2.4%",
       isPositive: false,
       icon: <BarChart3 className="w-6 h-6 text-white" />,

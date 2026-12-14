@@ -1,6 +1,8 @@
 "use client";
 
 import { Bell, Search, User } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase/client";
 
 interface DashboardHeaderProps {
   userName: string;
