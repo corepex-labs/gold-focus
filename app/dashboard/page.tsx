@@ -17,6 +17,12 @@ export default async function Dashboard() {
     redirect("/login");
   }
 
+
+
+
+
+
+
   // Extract name from email (part before @)
   const userName = user.email?.split("@")[0] || "User";
   // Capitalize first letter

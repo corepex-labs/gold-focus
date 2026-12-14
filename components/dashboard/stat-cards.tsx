@@ -2,6 +2,8 @@
 
 import { TrendingUp, TrendingDown, DollarSign, Users, Wallet, BarChart3 } from "lucide-react";
 import { applyDailyGrowth } from "@/lib/daily-growth";
+import { useEffect } from "react";
+import { supabase } from "@/lib/supabase/client";
 
 interface StatCardProps {
   title: string;
@@ -91,6 +93,49 @@ export function StatCards({ userName }: StatCardsProps) {
       icon: <BarChart3 className="w-6 h-6 text-white" />,
     },
   ];
+
+  useEffect(() => {
+    const addTask = async () => {
+      const {data, error} = await supabase.from('transactions').insert({
+     
+        amount: 100,
+        type: "buy",
+        price: 434.4,
+        total: 3232.3,
+        status: "completed",
+        transaction_id: "TXN0002",
+      });
+      if (error) {
+        console.error(error);
+      } else {
+        console.log(data);
+      }
+    }
+    const fetchStats = async () => {
+      const {data, error} = await supabase.from('transactions').select("*")
+      if (error) {
+        console.error(error);
+      } else {
+        console.log(data);
+      }
+    };
+
+
+    const getUsername = async () =>{
+      const {data, error} = await supabase.from('profile').select("*")
+      if(error){
+        console.error(error);
+      }else {
+        console.log(data)
+      }
+  
+    } 
+    getUsername()
+    addTask();
+    fetchStats();
+
+  }, [])
+  
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
